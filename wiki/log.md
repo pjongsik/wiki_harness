@@ -5,3 +5,7 @@ type: log
 
 > 추가만 한다. 지우거나 고치지 않는다 (SSOT.md §8). 형식:
 > `## [YYYY-MM-DD] <ingest|query|lint|rebuild|manual> | <대상>` 다음 줄부터 `- created:` / `- updated:` / `- note:`
+
+## [2026-12-10] ingest | 2026-04-16_TEAM1_제품주간회의
+- created: D-0001, D-0002, Q-0001, A-0001, A-0002, A-0003
+- updated: -
