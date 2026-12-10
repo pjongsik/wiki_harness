@@ -76,19 +76,32 @@ def inside(path: str, folder: str) -> bool:
         return False
 
 
+def in_any_raw(path: str) -> bool:
+    """경로의 조상 중 'raw' 폴더가 있고, 그 부모에 SSOT.md 가 있으면 근거층이다.
+    CLAUDE_PROJECT_DIR 밖의 사본(git worktree 등)도 보호하기 위함."""
+    p = os.path.abspath(path)
+    while True:
+        parent = os.path.dirname(p)
+        if parent == p:
+            return False
+        if os.path.basename(p).lower() == "raw" and os.path.exists(os.path.join(parent, "SSOT.md")):
+            return True
+        p = parent
+
+
 def file_tool_blocked(path: str, root: str, cwd: str) -> bool:
     if not path:
         return False
     path = to_native(path)
     if not os.path.isabs(path):
         path = os.path.join(cwd, path)
-    return inside(path, os.path.join(root, "raw"))
+    return inside(path, os.path.join(root, "raw")) or in_any_raw(path)
 
 
 def shell_blocked(cmd: str, root: str, cwd: str) -> str | None:
     """막아야 하면 이유, 아니면 None."""
     # cwd 가 이미 raw 안이면 경로 없이도 raw 를 고칠 수 있다.
-    in_raw = inside(cwd, os.path.join(root, "raw"))
+    in_raw = inside(cwd, os.path.join(root, "raw")) or in_any_raw(cwd)
     if not (in_raw or RAW_REF.search(cmd)):
         return None
     if REDIRECT_TO_RAW.search(cmd) or (in_raw and re.search(r"(?<![0-9&])>{1,2}(?!&)", cmd)):

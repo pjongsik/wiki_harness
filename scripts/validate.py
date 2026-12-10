@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wikilib import (  # noqa: E402
     DATE_RE, ID_RE, RAW_NAME_RE, WIKILINK_RE, Repo, as_list, find_root,
-    footnotes, id_of_link, sections, strip_code,
+    footnotes, id_of_link, raw_format, raw_meta, sections, strip_code,
 )
 
 NULLABLE = object()
@@ -67,7 +67,6 @@ FILE_TO_TYPE = {s["file"]: t for t, s in SCHEMAS.items() if "file" in s}
 
 TOPIC_HEADINGS = ["현재 상태", "유효한 결정", "진행 중인 액션", "미결 안건", "타임라인"]
 
-RAW_REQUIRED = {"meetings": ["date", "title", "attendees"], "notes": ["date", "title", "author"]}
 
 
 class Validator:
@@ -114,20 +113,8 @@ class Validator:
             problems = []
             if not RAW_NAME_RE.match(rf.page.path.name):
                 problems.append("파일명이 YYYY-MM-DD_<이름>.md 형식이 아님")
-            fm = rf.page.fm
-            if fm is None:
-                problems.append(rf.page.error or "frontmatter 없음")
-            else:
-                for k in RAW_REQUIRED[rf.kind]:
-                    if fm.get(k) in (None, "", []):
-                        problems.append(f"필수 머리말 '{k}' 없음")
-                d = fm.get("date")
-                if d is not None and not (isinstance(d, str) and DATE_RE.match(d)):
-                    problems.append(f"date 형식 오류: {d!r}")
-                elif d and not rf.page.path.name.startswith(str(d)):
-                    problems.append(f"파일명 날짜와 date({d})가 다름")
-                if rf.kind == "meetings" and "attendees" in fm and not isinstance(fm["attendees"], list):
-                    problems.append("attendees 는 목록이어야 함")
+            _, more = raw_meta(rf)
+            problems += [f"[형식 {raw_format(rf)}] {m}" for m in more]
             for msg in problems:
                 # 원본은 고칠 수 없으므로, 아직 ingest 전이면 경고(ingest 불가)로만 알린다.
                 if rf.stem in ingested:
@@ -294,10 +281,10 @@ class Validator:
         else:
             if rf.stem != p.stem:
                 self.err(p.rel, f"파일명이 원본({rf.stem})과 같아야 함 (1:1)")
-            rfm = rf.page.fm or {}
-            if str(fm.get("date")) != str(rfm.get("date")):
-                self.err(p.rel, f"date({fm.get('date')})가 원본 date({rfm.get('date')})와 다름")
-            if rf.kind == "meetings" and fm.get("attendees") != rfm.get("attendees"):
+            rmeta, _ = raw_meta(rf)  # 형식 A·B 를 같은 모양으로 읽는다 (SSOT §3)
+            if str(fm.get("date")) != str(rmeta.get("date")):
+                self.err(p.rel, f"date({fm.get('date')})가 원본 날짜({rmeta.get('date')})와 다름")
+            if rf.kind == "meetings" and fm.get("attendees") != rmeta.get("attendees"):
                 self.err(p.rel, "attendees 가 원본과 다름")
         for k in ("created", "updated"):
             v = fm.get(k)

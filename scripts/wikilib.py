@@ -104,6 +104,61 @@ class RawFile:
         return self.page.rel
 
 
+RAW_REQUIRED_A = {"meetings": ["date", "title", "attendees"], "notes": ["date", "title", "author"]}
+H1_RE = re.compile(r"^#\s+(.+?)\s*$", re.M)
+ROLE_RE = re.compile(r"\s*[(（][^)）]*[)）]\s*$")
+
+
+def raw_format(rf: "RawFile") -> str:
+    """SSOT §3: 머리말에 '회의일'이 있으면 형식 B(Notion 가져오기), 아니면 A."""
+    fm = rf.page.fm or {}
+    return "B" if rf.kind == "meetings" and "회의일" in fm else "A"
+
+
+def raw_meta(rf: "RawFile"):
+    """원본을 형식에 상관없이 {date, title, attendees, format} 으로 읽는다.
+
+    반환: (meta, problems). problems 는 템플릿 위반 설명 목록.
+    """
+    fm = rf.page.fm
+    if fm is None:
+        return {"format": None}, [rf.page.error or "frontmatter 없음"]
+    fmt = raw_format(rf)
+    problems = []
+    if fmt == "A":
+        meta = {"date": fm.get("date"), "title": fm.get("title"),
+                "attendees": fm.get("attendees"), "author": fm.get("author")}
+        for k in RAW_REQUIRED_A[rf.kind]:
+            if fm.get(k) in (None, "", []):
+                problems.append(f"필수 머리말 '{k}' 없음")
+        if rf.kind == "meetings" and "attendees" in fm and not isinstance(fm["attendees"], list):
+            problems.append("attendees 는 목록이어야 함")
+    else:
+        h1 = H1_RE.search(rf.page.body)
+        att = fm.get("참석")
+        names = None
+        if isinstance(att, list):
+            names = [ROLE_RE.sub("", str(x)).strip() for x in att]
+        elif isinstance(att, str):
+            names = [ROLE_RE.sub("", x).strip() for x in att.split(",")]
+        if names is not None:
+            names = [n for n in names if n]
+        meta = {"date": fm.get("회의일"), "title": h1.group(1) if h1 else None, "attendees": names}
+        if fm.get("회의일") in (None, ""):
+            problems.append("필수 머리말 '회의일' 없음")
+        if not names:
+            problems.append("필수 머리말 '참석' 없음")
+        if not h1:
+            problems.append("본문 첫 '# ' 제목 없음")
+    meta["format"] = fmt
+    d = meta.get("date")
+    if d is not None and not (isinstance(d, str) and DATE_RE.match(d)):
+        problems.append(f"날짜 형식 오류: {d!r}")
+    elif d and not rf.page.path.name.startswith(str(d)):
+        problems.append(f"파일명 날짜와 회의 날짜({d})가 다름")
+    return meta, problems
+
+
 @dataclass
 class Repo:
     root: Path
