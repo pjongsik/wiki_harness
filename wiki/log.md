@@ -21,3 +21,7 @@ type: log
 ## [2026-12-10] ingest | 2026-06-25_TEAM1_온보딩개선회의
 - created: D-0007, D-0008, A-0008, A-0009
 - updated: -
+
+## [2026-12-10] ingest | 2026-07-09_TEAM1_제품주간회의
+- created: D-0009, A-0010, A-0011
+- updated: Q-0002(open)
