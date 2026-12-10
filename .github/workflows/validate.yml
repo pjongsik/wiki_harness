@@ -1,0 +1,66 @@
+# SSOT.md §7 강제 장치 — push·PR 마다 위키 하네스를 검증한다.
+# 실패 조건: scripts/validate.py 오류 (커밋된 raw 변경, log.md 줄 삭제, 인용·스키마·ID·supersedes 오류 등)
+# lint 결과는 보고만 하고 실패시키지 않는다 (SSOT.md §6.3 — 판단은 사람이 한다).
+name: wiki-validate
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - name: Checkout (전체 이력 — raw 불변·log 추가 전용 검사에 필요)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python 준비
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 의존성 설치
+        run: python -m pip install --quiet pyyaml
+
+      - name: 스크립트 문법 검사
+        run: python -m py_compile scripts/*.py .claude/skills/ingest/scripts/*.py
+
+      - name: validate (SSOT.md §7)
+        run: |
+          code=0
+          python scripts/validate.py > validate.txt 2>&1 || code=$?
+          cat validate.txt
+          {
+            echo "## 위키 검증 (scripts/validate.py)"
+            echo '```'
+            cat validate.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: lint 보고 (실패시키지 않음)
+        if: always()
+        run: |
+          python scripts/lint.py > lint.txt || true
+          {
+            echo "## lint 보고 (scripts/lint.py)"
+            echo '```'
+            cat lint.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat lint.txt
