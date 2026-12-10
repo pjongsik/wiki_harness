@@ -9,3 +9,7 @@ type: log
 ## [2026-12-10] ingest | 2026-04-16_TEAM1_제품주간회의
 - created: D-0001, D-0002, Q-0001, A-0001, A-0002, A-0003
 - updated: -
+
+## [2026-12-10] ingest | 2026-05-14_TEAM1_제품주간회의
+- created: D-0003, D-0004, A-0004, A-0005
+- updated: Q-0001(resolved), A-0001(done), D-0001(superseded)
