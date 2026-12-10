@@ -21,7 +21,7 @@
 
 | 명령 | 하는 일 | SSOT |
 |---|---|---|
-| `/ingest [파일]` | 아직 ingest 하지 않은 raw 원본을 날짜순으로 위키에 반영 | §6.1 |
+| `/ingest [파일]` | 아직 ingest 하지 않은 raw 원본을 날짜순으로 위키에 반영. **스킬** `.claude/skills/ingest/` — 판정은 changeset YAML 로 적고 페이지는 `wiki_apply.py` 가 쓴다. 위키 페이지를 손으로 쓰지 않는다 | §6.1 |
 | `/query <질문>` | 위키에서 답하고 인용을 단다 | §6.2 |
 | `/lint` | 상태층 점검 보고 | §6.3 |
 | `/rebuild` | wiki/ 를 raw/ 만으로 다시 만들어 비교 | §6.4 |
@@ -32,6 +32,7 @@
 python scripts/validate.py          # §7 검증. 오류 0 이어야 ingest·수정이 끝난 것
 python scripts/lint.py              # §6.3 중 기계 판정 항목 보고
 python scripts/compare_wiki.py A B  # rebuild 전후 비교
+python .claude/skills/ingest/scripts/wiki_apply.py .ingest/<원본>.yaml [--check]   # ingest 실행기
 ```
 
 PyYAML 이 필요하다 (`python -m pip install pyyaml`).
